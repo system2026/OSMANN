@@ -260,47 +260,61 @@ tbody tr:hover {background:#e2f1ff}
 </div>
 </main>
 
+<script type="module">
+import {
+  saveRollOffline,
+  getAllRollsOffline,
+  syncWithSupabase
+} from "./db.js";
+
+window.saveRollOffline = saveRollOffline;
+window.getAllRollsOffline = getAllRollsOffline;
+window.syncWithSupabase = syncWithSupabase;
+
+window.addEventListener("online", async () => {
+  if (!window.supabaseClient) return;
+  showMessage("تمت استعادة الاتصال، جارٍ مزامنة البيانات...");
+  const result = await window.syncWithSupabase(window.supabaseClient, "osman_inventory");
+  showMessage(`تمت مزامنة ${result.synced} عملية بنجاح`);
+  await loadInventory();
+});
+</script>
+
 <script>
-const SUPABASE_URL =
-"https://yidixhbwpnxtomwmcxtl.supabase.co";
+const SUPABASE_URL = "https://yidixhbwpnxtomwmcxtl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ycC37SM2yKXc-YkMuqEsgA_7H18MnVc";
 
-const SUPABASE_KEY =
-"sb_publishable_ycC37SM2yKXc-YkMuqEsgA_7H18MnVc";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.supabaseClient = db;
 
 let currentUser = null;
 let organizationId = null;
 let role = null;
 let inventory = [];
 
-function showMessage(text,error=false) {
-  const el=document.getElementById("message");
-  el.textContent=text;
-  el.style.color=error?"#b52c37":"#17623b";
+function showMessage(text, error = false) {
+  const el = document.getElementById("message");
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = error ? "#b52c37" : "#17623b";
 }
 
 async function login() {
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const out=document.getElementById("loginMessage");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const out = document.getElementById("loginMessage");
 
-  if(!email || !password) {
-    out.textContent="أدخل البريد وكلمة المرور";
+  if (!email || !password) {
+    out.textContent = "أدخل البريد وكلمة المرور";
     return;
   }
 
-  out.textContent="جارٍ تسجيل الدخول...";
+  out.textContent = "جارٍ تسجيل الدخول...";
 
-  const {data,error}=await db.auth.signInWithPassword({
-    email,password
-  });
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
 
-  if(error) {
-    out.textContent=error.message;
+  if (error) {
+    out.textContent = error.message;
     return;
   }
 
@@ -308,31 +322,36 @@ async function login() {
 }
 
 async function startApp(user) {
-  currentUser=user;
+  currentUser = user;
 
   document.getElementById("login").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
-  document.getElementById("userInfo").textContent=user.email;
+  document.getElementById("userInfo").textContent = user.email;
 
-  const {data,error}=await db.from("memberships")
+  const { data, error } = await db
+    .from("memberships")
     .select("organization_id,role")
-    .eq("user_id",user.id);
+    .eq("user_id", user.id);
 
-  if(error) {
-    showMessage("خطأ قراءة الصلاحيات: "+error.message,true);
+  if (error) {
+    showMessage("خطأ قراءة الصلاحيات: " + error.message, true);
     return;
   }
 
-  if(!data || data.length===0) {
-    showMessage("الحساب غير مرتبط بمؤسسة",true);
+  if (!data || data.length === 0) {
+    showMessage("الحساب غير مرتبط بمؤسسة", true);
     return;
   }
 
-  organizationId=data[0].organization_id;
-  role=data[0].role;
+  organizationId = data[0].organization_id;
+  role = data[0].role;
 
-  if(!["owner","admin","editor"].includes(role)) {
+  if (!["owner", "admin", "editor"].includes(role)) {
     document.getElementById("addPanel").classList.add("hidden");
+  }
+
+  if (navigator.onLine && window.syncWithSupabase) {
+    await window.syncWithSupabase(db, "osman_inventory");
   }
 
   await loadInventory();
@@ -344,149 +363,172 @@ async function logout() {
 }
 
 async function loadInventory() {
-  if(!organizationId) return;
+  if (!organizationId) return;
 
   showMessage("جارٍ تحميل البيانات...");
 
-  const {data,error}=await db.from("osman_inventory")
-    .select("*")
-    .eq("organization_id",organizationId)
-    .order("created_at",{ascending:false});
-
-  if(error) {
-    showMessage("تعذر التحميل: "+error.message,true);
+  if (!navigator.onLine && window.getAllRollsOffline) {
+    const localRolls = await window.getAllRollsOffline();
+    inventory = localRolls.filter(r => r.organization_id === organizationId);
+    render();
+    showMessage("وضع أوفلاين: تم عرض البيانات المحلية");
     return;
   }
 
-  inventory=data||[];
+  const { data, error } = await db
+    .from("osman_inventory")
+    .select("*")
+    .eq("organization_id", organizationId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (window.getAllRollsOffline) {
+      const localRolls = await window.getAllRollsOffline();
+      inventory = localRolls.filter(r => r.organization_id === organizationId);
+      render();
+      showMessage("تعذر الاتصال بالسحاب، تم عرض النسخة المحلية", true);
+      return;
+    }
+    showMessage("تعذر التحميل: " + error.message, true);
+    return;
+  }
+
+  inventory = data || [];
   render();
   showMessage("تم تحديث المخزون");
 }
 
 function num(id) {
-  const value=document.getElementById(id).value;
-  return value===""?null:Number(value);
+  const value = document.getElementById(id).value;
+  return value === "" ? null : Number(value);
 }
 
 async function addRoll() {
-  if(!currentUser || !organizationId) return;
+  if (!currentUser || !organizationId) return;
 
-  const serial_number=document.getElementById("serial").value.trim();
-  const material=document.getElementById("material").value;
+  const serial_number = document.getElementById("serial").value.trim();
+  const material = document.getElementById("material").value;
 
-  if(!serial_number || !material) {
-    showMessage("رقم الرولة ونوع المادة مطلوبان",true);
+  if (!serial_number || !material) {
+    showMessage("رقم الرولة ونوع المادة مطلوبان", true);
     return;
   }
 
-  const record={
-    organization_id:organizationId,
+  const record = {
+    organization_id: organizationId,
     serial_number,
     material,
-    category:material,
-    color:document.getElementById("color").value.trim()||null,
-    width:num("width"),
-    gsm:num("gsm"),
-    weight:num("weight"),
-    length:num("length"),
-    quantity:num("quantity"),
-    blanks:num("blanks"),
-    status:document.getElementById("status").value,
-    note:document.getElementById("note").value.trim()||null,
-    created_by:currentUser.id,
-    updated_by:currentUser.id
+    category: material,
+    color: document.getElementById("color").value.trim() || null,
+    width: num("width"),
+    gsm: num("gsm"),
+    weight: num("weight"),
+    length: num("length"),
+    quantity: num("quantity"),
+    blanks: num("blanks"),
+    status: document.getElementById("status").value,
+    note: document.getElementById("note").value.trim() || null,
+    created_by: currentUser.id,
+    updated_by: currentUser.id
   };
 
-  const {error}=await db.from("osman_inventory").insert(record);
+  if (window.saveRollOffline) {
+    await window.saveRollOffline(record, "upsert");
+  }
 
-  if(error) {
-    showMessage(
-      error.code==="23505"
-        ?"رقم الرولة موجود مسبقاً"
-        :"خطأ الحفظ: "+error.message,
-      true
-    );
-    return;
+  if (navigator.onLine) {
+    const { error } = await db.from("osman_inventory").insert(record);
+    if (error) {
+      showMessage(
+        error.code === "23505"
+          ? "رقم الرولة موجود مسبقاً (تم حفظ نسخة محلية)"
+          : "خطأ الحفظ السحابي: " + error.message,
+        true
+      );
+      return;
+    }
+  } else {
+    showMessage("تم حفظ الرولة محلياً وسيتم رفعها عند عودة الإنترنت");
   }
 
   [
-    "serial","color","width","gsm","weight",
-    "length","quantity","blanks","note"
-  ].forEach(id=>{
-    document.getElementById(id).value="";
+    "serial", "color", "width", "gsm", "weight",
+    "length", "quantity", "blanks", "note"
+  ].forEach(id => {
+    document.getElementById(id).value = "";
   });
 
-  document.getElementById("material").value="";
-  document.getElementById("status").value="available";
+  document.getElementById("material").value = "";
+  document.getElementById("status").value = "available";
 
-  showMessage("تم حفظ الرولة بنجاح");
-  await loadInventory();
+  if (navigator.onLine) {
+    showMessage("تم حفظ الرولة بنجاح");
+    await loadInventory();
+  } else {
+    inventory = [record, ...inventory];
+    render();
+  }
 }
 
 function render() {
-  const term=document.getElementById("search").value.trim().toLowerCase();
-  const status=document.getElementById("filterStatus").value;
-  const material=document.getElementById("filterMaterial").value;
-  const width=document.getElementById("filterWidth").value;
-  const gsm=document.getElementById("filterGsm").value;
+  const term = document.getElementById("search").value.trim().toLowerCase();
+  const status = document.getElementById("filterStatus").value;
+  const material = document.getElementById("filterMaterial").value;
+  const width = document.getElementById("filterWidth").value;
+  const gsm = document.getElementById("filterGsm").value;
 
-  const list=inventory.filter(r=>{
-    const text=[
-      r.serial_number,r.material,r.color,r.note
-    ].some(v=>String(v||"").toLowerCase().includes(term));
+  const list = inventory.filter(r => {
+    const text = [r.serial_number, r.material, r.color, r.note]
+      .some(v => String(v || "").toLowerCase().includes(term));
 
     return text &&
-      (!status || r.status===status) &&
-      (!material || r.material===material) &&
-      (!width || Number(r.width)===Number(width)) &&
-      (!gsm || Number(r.gsm)===Number(gsm));
+      (!status || r.status === status) &&
+      (!material || r.material === material) &&
+      (!width || Number(r.width) === Number(width)) &&
+      (!gsm || Number(r.gsm) === Number(gsm));
   });
 
-  document.getElementById("rows").innerHTML=list.map(r=>`
+  document.getElementById("rows").innerHTML = list.map(r => `
     <tr>
       <td>${esc(r.serial_number)}</td>
       <td>${esc(r.material)}</td>
       <td>${val(r.width)}</td>
       <td>${val(r.gsm)}</td>
       <td>${val(r.weight)}</td>
-      <td>${esc(r.color||"")}</td>
+      <td>${esc(r.color || "")}</td>
       <td>${val(r.quantity)}</td>
       <td>
-        <span class="badge ${r.status==="reserved"?"reserved":"available"}">
-          ${r.status==="reserved"?"مرصّد":"متوفر"}
+        <span class="badge ${r.status === "reserved" ? "reserved" : "available"}">
+          ${r.status === "reserved" ? "مرصّد" : "متوفر"}
         </span>
       </td>
-      <td>${esc(r.note||"")}</td>
+      <td>${esc(r.note || "")}</td>
       <td>
-        ${["owner","admin"].includes(role)
-          ?`<button class="danger" onclick="deleteRoll('${r.id}')">حذف</button>`
-          :"—"}
+        ${["owner", "admin"].includes(role) && r.id
+          ? `<button class="danger" onclick="deleteRoll('${esc(r.id)}')">حذف</button>`
+          : "—"}
       </td>
     </tr>
   `).join("");
 
-  document.getElementById("count").textContent=list.length;
+  document.getElementById("count").textContent = list.length;
 
-  const total=list.reduce(
-    (sum,r)=>sum+(Number(r.weight)||0),0
-  );
-
-  document.getElementById("totalWeight").textContent=
-    total.toLocaleString("en-US");
+  const total = list.reduce((sum, r) => sum + (Number(r.weight) || 0), 0);
+  document.getElementById("totalWeight").textContent = total.toLocaleString("en-US");
 }
 
 async function deleteRoll(id) {
-  if(!["owner","admin"].includes(role)) return;
+  if (!["owner", "admin"].includes(role)) return;
+  if (!confirm("هل تريد حذف هذه الرولة؟")) return;
 
-  if(!confirm("هل تريد حذف هذه الرولة؟")) return;
-
-  const {error}=await db.from("osman_inventory")
+  const { error } = await db
+    .from("osman_inventory")
     .delete()
-    .eq("id",id)
-    .eq("organization_id",organizationId);
+    .eq("id", id)
+    .eq("organization_id", organizationId);
 
-  if(error) {
-    showMessage("تعذر الحذف: "+error.message,true);
+  if (error) {
+    showMessage("تعذر الحذف: " + error.message, true);
     return;
   }
 
@@ -495,21 +537,21 @@ async function deleteRoll(id) {
 }
 
 function esc(value) {
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[c]);
 }
 
 function val(value) {
-  return value===null || value===undefined ? "" : esc(value);
+  return value === null || value === undefined ? "" : esc(value);
 }
 
-db.auth.getSession().then(({data})=>{
-  if(data.session) {
+db.auth.getSession().then(({ data }) => {
+  if (data.session) {
     startApp(data.session.user);
   }
 });
