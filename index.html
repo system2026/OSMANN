@@ -1,75 +1,124 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123b60">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OSMAN">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23123b60'/%3E%3Ctext x='50' y='66' text-anchor='middle' font-size='49' fill='white' font-family='Arial' font-weight='bold'%3EO%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23123b60'/%3E%3Ctext x='50' y='66' text-anchor='middle' font-size='49' fill='white' font-family='Arial' font-weight='bold'%3EO%3C/text%3E%3C/svg%3E">
 <title>OSMAN - إدارة المستودع</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <style>
 :root{--navy:#123b60;--blue:#176da5;--green:#168653;--orange:#d88920;--red:#bd3e46;--bg:#edf2f7}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Tahoma,sans-serif;background:var(--bg);color:#20364a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Tahoma,sans-serif;background:var(--bg);color:#20364a}
 header{background:linear-gradient(120deg,#102e4b,#176da5);color:#fff;text-align:center;padding:18px 12px}
-header h2,header p{margin:0}header p{margin-top:5px;color:#d9eaff;font-size:13px}
-main{max-width:1200px;margin:14px auto;padding:10px}.panel{background:#fff;padding:15px;border-radius:13px;margin-bottom:14px;border:1px solid #e0e9f1}
+header h2,header p{margin:0}
+header h2{font-size:25px}
+header p{margin-top:5px;color:#d9eaff;font-size:13px}
+main{max-width:1200px;margin:14px auto;padding:10px}
+.panel{background:#fff;padding:15px;border-radius:13px;margin-bottom:14px;border:1px solid #e0e9f1}
 h3{color:var(--navy);margin:0 0 12px;border-right:4px solid var(--blue);padding-right:9px;font-size:16px}
 input,select{width:100%;padding:10px;border:1px solid #b6d0e7;border-radius:8px;background:#eaf4ff;color:#173b57;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
 button,.file-btn{font:inherit;border:0;border-radius:8px;padding:10px 13px;background:var(--blue);color:#fff;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
-button:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--green);width:100%}.secondary{background:#647d91}
-.warning{background:var(--orange);padding:7px 10px}.danger{background:var(--red);padding:7px 10px}
-.hidden{display:none!important}.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-.toolbar button,.toolbar .file-btn{flex:1;min-width:110px}.actions{display:flex;gap:5px;justify-content:center}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:var(--green);width:100%}
+.secondary{background:#647d91}
+.warning{background:var(--orange);padding:7px 10px}
+.danger{background:var(--red);padding:7px 10px}
+.hidden{display:none!important}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.toolbar button,.toolbar .file-btn{flex:1;min-width:110px}
+.actions{display:flex;gap:5px;justify-content:center}
 #message,#loginMessage{padding:9px;margin-top:9px;border-radius:8px;background:#eef5fa;font-size:13px;overflow-wrap:anywhere}
 .net-bar{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-.online{background:#d6f5e3;color:#115e37}.offline{background:#fde2e4;color:#9b1c26}
-.table-wrap{overflow-x:auto}table{width:100%;min-width:950px;border-collapse:collapse}
+.online{background:#d6f5e3;color:#115e37}
+.offline{background:#fde2e4;color:#9b1c26}
+.table-wrap{overflow-x:auto}
+table{width:100%;min-width:950px;border-collapse:collapse}
 th{background:#164b75;color:#fff;padding:10px 7px;font-size:13px}
 td{padding:9px 6px;border-bottom:1px solid #e5ebf1;text-align:center;font-size:13px}
-tbody tr:nth-child(even){background:#f0f7fd}.badge{padding:4px 8px;border-radius:20px;color:#fff;font-size:12px;white-space:nowrap}
-.available{background:var(--green)}.reserved{background:var(--orange)}
+tbody tr:nth-child(even){background:#f0f7fd}
+.badge{padding:4px 8px;border-radius:20px;color:#fff;font-size:12px;white-space:nowrap}
+.available{background:var(--green)}
+.reserved{background:var(--orange)}
 .stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .stat{flex:1;min-width:130px;background:#e7f2fc;border-radius:9px;padding:11px;text-align:center;color:#164b75}
-.stat strong{display:block;font-size:19px;margin-top:4px}.login-box{max-width:420px;margin:16px auto}
-.login-box input{margin-bottom:9px}.small-note{font-size:12px;color:#60788c;margin-top:8px}
-@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
-@media print{header,.no-print,.actions,th.col-action,td.col-action{display:none!important}body{background:#fff}.panel{border:0;padding:0}table{min-width:0}}
+.stat strong{display:block;font-size:19px;margin-top:4px}
+.login-box{max-width:420px;margin:16px auto}
+.login-box input{margin-bottom:9px}
+.small-note{font-size:12px;color:#60788c;margin-top:8px}
+.brand-mark{font-size:27px;font-weight:bold;letter-spacing:1px}
+@media(max-width:600px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
+@media print{
+ header,.no-print,.actions,th.col-action,td.col-action{display:none!important}
+ body{background:#fff}
+ .panel{border:0;padding:0}
+ table{min-width:0}
+}
 </style>
 </head>
+
 <body>
 <header>
-<h2>OSMAN 🏭</h2><p>نظام إدارة ومتابعة المستودع</p>
+<div class="brand-mark">OSMAN 🫆</div>
+<p>نظام إدارة ومتابعة المستودع</p>
 <span id="netStatus" class="net-bar online">جارٍ فحص الاتصال...</span>
 </header>
+
 <main>
+
+<!-- شريط التحكم -->
 <section class="panel no-print">
 <div class="toolbar">
-<strong id="userInfo" style="flex:2;padding:5px">وضع المشاهدة والبحث فقط</strong>
-<button class="secondary" onclick="loadInventory()">تحديث</button>
-<button class="secondary" onclick="exportExcel()">تصدير Excel</button>
-<button class="secondary" onclick="backupJSON()">نسخة احتياطية</button>
-<button class="secondary" onclick="window.print()">طباعة / PDF</button>
-<button id="btnShowLogin" onclick="toggleLoginBox()">دخول المشرف</button>
+<strong id="userInfo" style="flex:2;padding:5px">يرجى تسجيل الدخول لعرض المخزون</strong>
+
+<button class="secondary hidden" id="btnRefresh" onclick="loadInventory()">تحديث</button>
+<button class="secondary hidden" id="btnExport" onclick="exportExcel()">تصدير Excel</button>
+<button class="secondary hidden" id="btnBackup" onclick="backupJSON()">نسخة احتياطية</button>
+<button class="secondary hidden" id="btnPrint" onclick="window.print()">طباعة / PDF</button>
+
+<button id="btnShowLogin" onclick="toggleLoginBox()">تسجيل الدخول</button>
 <button id="btnSyncNow" class="warning hidden" onclick="syncPendingQueue()">مزامنة المعلّق</button>
 <button id="btnLogout" class="danger hidden" onclick="logout()">خروج</button>
 </div>
-<div id="message">جاهز للعمل.</div>
+<div id="message">المخزون محمي. سجّل الدخول أولاً.</div>
 </section>
 
-<section id="loginPanel" class="panel login-box hidden no-print">
-<h3>تسجيل دخول المشرف</h3>
+<!-- تسجيل الدخول -->
+<section id="loginPanel" class="panel login-box no-print hidden">
+<h3>تسجيل الدخول إلى OSMAN</h3>
 <input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني">
 <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
-<div class="toolbar"><button onclick="login()">دخول</button><button class="secondary" onclick="toggleLoginBox()">إلغاء</button></div>
+<div class="toolbar">
+<button onclick="login()">دخول</button>
+<button class="secondary" onclick="toggleLoginBox()">إلغاء</button>
+</div>
 <div id="loginMessage"></div>
 </section>
 
+<!-- لوحة الإدارة -->
 <section class="panel hidden no-print" id="adminPanel">
 <h3 id="formTitle">إضافة رولة جديدة</h3>
 <div class="grid">
 <input id="serial" placeholder="رقم الرولة *">
-<select id="material"><option value="">نوع المادة *</option><option>رول</option><option>ورق</option><option>كرتون</option><option>طبالي مقصوصة جاهزة</option><option>نايلو شفاف (متلايز فضي)</option><option>بروبيلين أبيض</option></select>
+<select id="material">
+<option value="">نوع المادة *</option>
+<option>رول</option>
+<option>ورق</option>
+<option>كرتون</option>
+<option>طبالي مقصوصة جاهزة</option>
+<option>نايلو شفاف (متلايز فضي)</option>
+<option>بروبيلين أبيض</option>
+</select>
 <input id="color" placeholder="اللون">
 <input id="width" type="number" step="any" placeholder="قياس العرض">
 <input id="gsm" type="number" step="any" placeholder="الغراماج">
@@ -77,265 +126,1162 @@ tbody tr:nth-child(even){background:#f0f7fd}.badge{padding:4px 8px;border-radius
 <input id="length" type="number" step="any" placeholder="الطول">
 <input id="quantity" type="number" step="any" placeholder="الكمية">
 <input id="blanks" type="number" step="any" placeholder="عدد الفراغات">
-<select id="status"><option value="available">متوفر</option><option value="reserved">مرصّد</option></select>
+<select id="status">
+<option value="available">متوفر</option>
+<option value="reserved">مرصّد</option>
+</select>
 <input id="note" placeholder="ملاحظة / القسم والصف">
 </div>
+
 <div class="toolbar" style="margin-top:11px">
 <button class="primary" id="saveBtn" onclick="saveRoll()">حفظ الرولة</button>
 <button class="secondary hidden" id="cancelEditBtn" onclick="resetForm()">إلغاء التعديل</button>
-<label class="file-btn secondary">استيراد Excel<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)"></label>
-<label class="file-btn secondary">استعادة JSON<input type="file" accept=".json" style="display:none" onchange="restoreJSON(event)"></label>
+<label class="file-btn secondary">استيراد Excel
+<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)">
+</label>
+<label class="file-btn secondary">استعادة JSON
+<input type="file" accept=".json" style="display:none" onchange="restoreJSON(event)">
+</label>
 </div>
 <div class="small-note">الاستيراد يضيف سجلات جديدة فقط، ولا يستبدل الرولات الموجودة تلقائياً.</div>
 </section>
 
-<section class="panel no-print">
+<!-- البحث: لا يظهر قبل التحقق من العضوية -->
+<section class="panel no-print hidden" id="inventorySearchPanel">
 <h3>البحث والتصفية</h3>
 <div class="grid">
 <input id="search" placeholder="بحث عام: رقم، لون، ملاحظة..." oninput="render()">
-<select id="filterStatus" onchange="render()"><option value="">كل الحالات</option><option value="available">المتوفر فقط</option><option value="reserved">المرصّد فقط</option></select>
-<select id="filterMaterial" onchange="render()"><option value="">كل أنواع المواد</option><option>رول</option><option>ورق</option><option>كرتون</option><option>طبالي مقصوصة جاهزة</option><option>نايلو شفاف (متلايز فضي)</option><option>بروبيلين أبيض</option></select>
+<select id="filterStatus" onchange="render()">
+<option value="">كل الحالات</option>
+<option value="available">المتوفر فقط</option>
+<option value="reserved">المرصّد فقط</option>
+</select>
+<select id="filterMaterial" onchange="render()">
+<option value="">كل أنواع المواد</option>
+<option>رول</option>
+<option>ورق</option>
+<option>كرتون</option>
+<option>طبالي مقصوصة جاهزة</option>
+<option>نايلو شفاف (متلايز فضي)</option>
+<option>بروبيلين أبيض</option>
+</select>
 <input id="filterWidth" type="number" placeholder="العرض" oninput="render()">
 <input id="filterGsm" type="number" placeholder="الغراماج" oninput="render()">
 </div>
 </section>
 
-<section class="panel">
+<!-- المخزون: مخفي افتراضياً -->
+<section class="panel hidden" id="inventoryPanel">
 <h3>قائمة المخزون - OSMAN</h3>
-<div class="table-wrap"><table>
-<thead><tr><th>رقم الرولة</th><th>النوع</th><th>العرض</th><th>الغراماج</th><th>الوزن</th><th>اللون</th><th>الكمية</th><th>الحالة</th><th>ملاحظة</th><th class="col-action">الإجراء</th></tr></thead>
-<tbody id="rows"></tbody></table></div>
-<div class="stats"><div class="stat">عدد الرولات<strong id="count">0</strong></div><div class="stat">إجمالي الوزن بالكيلو<strong id="totalWeight">0</strong></div><div class="stat">المعلّق للمزامنة<strong id="pendingCount">0</strong></div></div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>رقم الرولة</th>
+<th>النوع</th>
+<th>العرض</th>
+<th>الغراماج</th>
+<th>الوزن</th>
+<th>اللون</th>
+<th>الكمية</th>
+<th>الحالة</th>
+<th>ملاحظة</th>
+<th class="col-action">الإجراء</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<div class="stats">
+<div class="stat">عدد الرولات<strong id="count">0</strong></div>
+<div class="stat">إجمالي الوزن بالكيلو<strong id="totalWeight">0</strong></div>
+<div class="stat">المعلّق للمزامنة<strong id="pendingCount">0</strong></div>
+</div>
 </section>
+
 </main>
 
 <script>
 "use strict";
+
+/* إعداد الاتصال - دون تغيير بيانات المشروع أو أسماء الجداول */
 const SUPABASE_URL="https://yidixhbwpnxtomwmcxtl.supabase.co";
 const SUPABASE_KEY="sb_publishable_ycC37SM2yKXc-YkMuqEsgA_7H18MnVc";
 const TABLE="osman_inventory";
-const CACHE_KEY="osman_inv_v3",QUEUE_KEY="osman_queue_v3",META_KEY="osman_meta_v3";
-const db=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : null;
-let currentUser=null,organizationId=null,role=null,isAdmin=false,inventory=[],editingId=null,editingSerial=null,syncing=false;
 
-function getJson(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch{return fb}}
-function setJson(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){showMessage("تعذر الحفظ المحلي: "+e.message,true);return false}}
-function showMessage(t,err=false){const e=document.getElementById("message");e.textContent=t;e.style.color=err?"#b52c37":"#17623b"}
-function num(id){const v=document.getElementById(id).value;return v===""?null:Number(v)}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function fmt(v){return v===null||v===undefined||v===""?"":esc(v)}
+const CACHE_KEY="osman_inv_v3";
+const QUEUE_KEY="osman_queue_v3";
+const META_KEY="osman_meta_v3";
+const CACHE_ORG_KEY="osman_cache_org_v3";
+
+const db=window.supabase?.createClient
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)
+ : null;
+
+let currentUser=null;
+let organizationId=null;
+let role=null;
+let isAdmin=false;
+let isAuthenticated=false;
+let inventory=[];
+let editingId=null;
+let editingSerial=null;
+let syncing=false;
+
+/* أدوات التخزين */
+function getJson(k,fb){
+ try{
+  const v=localStorage.getItem(k);
+  return v?JSON.parse(v):fb;
+ }catch{return fb}
+}
+
+function setJson(k,v){
+ try{
+  localStorage.setItem(k,JSON.stringify(v));
+  return true;
+ }catch(e){
+  showMessage("تعذر الحفظ المحلي: "+e.message,true);
+  return false;
+ }
+}
+
+function saveInventoryCache(){
+ if(!isAuthenticated||!organizationId)return false;
+ setJson(CACHE_KEY,inventory);
+ setJson(CACHE_ORG_KEY,organizationId);
+ return true;
+}
+
+function readInventoryCache(allowLegacy=false){
+ const cachedOrg=getJson(CACHE_ORG_KEY,null);
+ if(cachedOrg&&cachedOrg!==organizationId)return [];
+ if(!cachedOrg&&!allowLegacy)return [];
+ return getJson(CACHE_KEY,[]);
+}
+
+function showMessage(t,err=false){
+ const e=document.getElementById("message");
+ e.textContent=t;
+ e.style.color=err?"#b52c37":"#17623b";
+}
+
+function num(id){
+ const v=document.getElementById(id).value;
+ return v===""?null:Number(v);
+}
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function fmt(v){
+ return v===null||v===undefined||v===""?"":esc(v);
+}
+
 function meta(){return getJson(META_KEY,{})}
 function queue(){return getJson(QUEUE_KEY,[])}
-function setQueue(q){setJson(QUEUE_KEY,q);updateSyncButton()}
-function updateNetStatus(){const online=navigator.onLine,e=document.getElementById("netStatus");e.textContent=online?"متصل بالإنترنت":"وضع أوفلاين (حفظ محلي)";e.className="net-bar "+(online?"online":"offline")}
-function updateSyncButton(){const n=queue().length,b=document.getElementById("btnSyncNow");document.getElementById("pendingCount").textContent=n;if(isAdmin&&n){b.classList.remove("hidden");b.textContent=`مزامنة المعلّق (${n})`}else b.classList.add("hidden")}
-function toggleLoginBox(){document.getElementById("loginPanel").classList.toggle("hidden")}
-function canEdit(){return isAdmin&&["owner","admin","editor"].includes(role)}
-function canDelete(){return isAdmin&&["owner","admin"].includes(role)}
+function setQueue(q){
+ setJson(QUEUE_KEY,q);
+ updateSyncButton();
+}
 
+function updateNetStatus(){
+ const online=navigator.onLine;
+ const e=document.getElementById("netStatus");
+ e.textContent=online?"متصل بالإنترنت":"وضع أوفلاين (حفظ محلي)";
+ e.className="net-bar "+(online?"online":"offline");
+}
+
+/* إخفاء كل البيانات عند عدم وجود جلسة مصادق عليها */
+function clearPrivateView(){
+ isAuthenticated=false;
+ currentUser=null;
+ organizationId=null;
+ role=null;
+ isAdmin=false;
+ inventory=[];
+
+ document.getElementById("inventorySearchPanel").classList.add("hidden");
+ document.getElementById("inventoryPanel").classList.add("hidden");
+ document.getElementById("adminPanel").classList.add("hidden");
+
+ document.getElementById("btnRefresh").classList.add("hidden");
+ document.getElementById("btnExport").classList.add("hidden");
+ document.getElementById("btnBackup").classList.add("hidden");
+ document.getElementById("btnPrint").classList.add("hidden");
+ document.getElementById("btnSyncNow").classList.add("hidden");
+ document.getElementById("btnLogout").classList.add("hidden");
+ document.getElementById("btnShowLogin").classList.remove("hidden");
+
+ document.getElementById("userInfo").textContent="يرجى تسجيل الدخول لعرض المخزون";
+ document.getElementById("rows").innerHTML="";
+ document.getElementById("count").textContent="0";
+ document.getElementById("totalWeight").textContent="0";
+ document.getElementById("pendingCount").textContent="0";
+ document.getElementById("loginPanel").classList.add("hidden");
+}
+
+/* إظهار الواجهة بعد إثبات العضوية */
+function showPrivateView(){
+ if(!isAuthenticated||!currentUser||!organizationId||!role){
+  clearPrivateView();
+  return;
+ }
+
+ document.getElementById("inventorySearchPanel").classList.remove("hidden");
+ document.getElementById("inventoryPanel").classList.remove("hidden");
+
+ document.getElementById("btnRefresh").classList.remove("hidden");
+ document.getElementById("btnExport").classList.remove("hidden");
+ document.getElementById("btnBackup").classList.remove("hidden");
+ document.getElementById("btnPrint").classList.remove("hidden");
+ document.getElementById("btnShowLogin").classList.add("hidden");
+ document.getElementById("btnLogout").classList.remove("hidden");
+
+ document.getElementById("adminPanel").classList.toggle("hidden",!canEdit());
+
+ const userLabel=currentUser.email||"مستخدم";
+ document.getElementById("userInfo").textContent=
+  "المستخدم: "+userLabel+" — "+role;
+
+ updateSyncButton();
+}
+
+function toggleLoginBox(){
+ document.getElementById("loginPanel").classList.toggle("hidden");
+}
+
+function canEdit(){
+ return isAuthenticated&&isAdmin&&
+ ["owner","admin","editor"].includes(role);
+}
+
+function canDelete(){
+ return isAuthenticated&&
+ ["owner","admin"].includes(role);
+}
+
+function updateSyncButton(){
+ const n=queue().length;
+ document.getElementById("pendingCount").textContent=
+  isAuthenticated?n:0;
+
+ const b=document.getElementById("btnSyncNow");
+ if(isAuthenticated&&canEdit()&&n&&navigator.onLine){
+  b.classList.remove("hidden");
+  b.textContent="مزامنة المعلّق ("+n+")";
+ }else{
+  b.classList.add("hidden");
+ }
+}
+
+/* تسجيل الدخول */
 async function login(){
- const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,out=document.getElementById("loginMessage");
- if(!email||!password){out.textContent="أدخل البريد وكلمة المرور.";return}
- if(!navigator.onLine){out.textContent="تسجيل الدخول لأول مرة يحتاج إلى الإنترنت.";return} if(!db){out.textContent="مكتبة الاتصال غير محمّلة. حدّث الصفحة مع الإنترنت.";return}
- out.textContent="جارٍ الدخول...";
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
- await startAdminSession(data.user);document.getElementById("loginPanel").classList.add("hidden");document.getElementById("password").value="";
- }catch(e){out.textContent="تعذر الدخول: "+e.message}
-}
-async function startAdminSession(user){
- if(!db)throw new Error("مكتبة Supabase غير محمّلة؛ حدّث الصفحة مع الإنترنت.");
- currentUser=user;
- const {data,error}=await db.from("memberships").select("organization_id,role").eq("user_id",user.id);
- if(error)throw error;
- if(!data||!data.length)throw new Error("لا توجد عضوية مرتبطة بهذا الحساب.");
- organizationId=data[0].organization_id;role=data[0].role;
- isAdmin=["owner","admin","editor"].includes(role);
- setJson(META_KEY,{organizationId,role,userId:user.id,email:user.email,authorized:true});
- document.getElementById("userInfo").textContent="المستخدم: "+(user.email||"مشرف")+" — "+role;
- document.getElementById("btnShowLogin").classList.add("hidden");document.getElementById("btnLogout").classList.remove("hidden");
- document.getElementById("adminPanel").classList.toggle("hidden",!isAdmin);
- updateSyncButton();await loadInventory();if(navigator.onLine&&queue().length)await syncPendingQueue();
-}
-async function logout(){
- try{if(navigator.onLine)await db.auth.signOut()}catch(e){}
- currentUser=null;isAdmin=false;role=null;organizationId=null;
- setJson(META_KEY,{});document.getElementById("adminPanel").classList.add("hidden");
- document.getElementById("btnLogout").classList.add("hidden");document.getElementById("btnShowLogin").classList.remove("hidden");
- document.getElementById("userInfo").textContent="وضع المشاهدة والبحث فقط";resetForm();updateSyncButton();render();showMessage("تم تسجيل الخروج.");
-}
-async function restoreOfflineAdmin(){
- const m=meta();if(!m.authorized||!m.organizationId||!["owner","admin","editor"].includes(m.role))return;
- organizationId=m.organizationId;role=m.role;isAdmin=true;currentUser={id:m.userId,email:m.email,offline:true};
- document.getElementById("userInfo").textContent="وضع المشرف المحلي (أوفلاين)";document.getElementById("btnShowLogin").classList.add("hidden");
- document.getElementById("btnLogout").classList.remove("hidden");document.getElementById("adminPanel").classList.remove("hidden");updateSyncButton();
-}
-async function loadInventory(){
- if(!navigator.onLine){inventory=getJson(CACHE_KEY,[]);render();showMessage("أوفلاين: تم عرض النسخة المحفوظة على هذا الجهاز.");return}
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const out=document.getElementById("loginMessage");
+
+ if(!email||!password){
+  out.textContent="أدخل البريد وكلمة المرور.";
+  return;
+ }
+
+ if(!navigator.onLine){
+  out.textContent="تسجيل الدخول يحتاج إلى الإنترنت. إذا سبق تسجيل الدخول على هذا الجهاز، أعد فتح التطبيق أثناء وجود جلسة محفوظة.";
+  return;
+ }
+
+ if(!db){
+  out.textContent="مكتبة الاتصال غير محمّلة. حدّث الصفحة مع الإنترنت.";
+  return;
+ }
+
+ out.textContent="جارٍ التحقق من الحساب والعضوية...";
+
  try{
-  let q=db.from(TABLE).select("*").order("created_at",{ascending:false});
-  if(organizationId)q=q.eq("organization_id",organizationId);
-  const {data,error}=await q;if(error)throw error;
-  inventory=data||[];setJson(CACHE_KEY,inventory);render();showMessage("تم تحديث المخزون من قاعدة البيانات.");
- }catch(e){inventory=getJson(CACHE_KEY,[]);render();showMessage("تعذر الاتصال بالسحابة؛ عُرضت النسخة المحلية. "+e.message,true)}
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data?.user)throw new Error("تعذر الحصول على بيانات الحساب.");
+
+  await startAdminSession(data.user);
+
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("password").value="";
+  out.textContent="";
+ }catch(e){
+  clearPrivateView();
+
+  try{await db.auth.signOut()}catch(x){}
+
+  out.textContent="تعذر الدخول: "+e.message;
+  showMessage("لم يتم السماح بالدخول أو لم يتم التحقق من العضوية.",true);
+ }
 }
+
+/* التحقق من العضوية قبل السماح برؤية المخزون */
+async function startAdminSession(user){
+ if(!db)throw new Error("مكتبة Supabase غير محمّلة.");
+
+ const {data,error}=await db
+  .from("memberships")
+  .select("organization_id,role")
+  .eq("user_id",user.id);
+
+ if(error)throw error;
+
+ if(!data||!data.length){
+  throw new Error("لا توجد عضوية مرتبطة بهذا الحساب. تم منع الوصول إلى المخزون.");
+ }
+
+ const membership=data.find(x=>x.organization_id&&x.role);
+ if(!membership){
+  throw new Error("بيانات العضوية غير مكتملة.");
+ }
+
+ currentUser=user;
+ organizationId=membership.organization_id;
+ role=membership.role;
+ isAdmin=["owner","admin","editor"].includes(role);
+ isAuthenticated=true;
+
+ /* تخزين بيانات آخر جلسة مصادق عليها لهذا الجهاز */
+ setJson(META_KEY,{
+  organizationId,
+  role,
+  userId:user.id,
+  email:user.email,
+  authorized:true
+ });
+
+ showPrivateView();
+
+ await loadInventory();
+
+ if(navigator.onLine&&canEdit()&&queue().length){
+  await syncPendingQueue();
+ }
+}
+
+/* استعادة جلسة سبق التحقق منها على الجهاز في وضع أوفلاين */
+async function restoreOfflineSession(user){
+ const m=meta();
+
+ if(!m.authorized||
+    !m.organizationId||
+    !m.userId||
+    m.userId!==user.id||
+    !m.role){
+  clearPrivateView();
+  return false;
+ }
+
+ organizationId=m.organizationId;
+ role=m.role;
+ isAdmin=["owner","admin","editor"].includes(role);
+ currentUser={
+  id:m.userId,
+  email:m.email||user.email,
+  offline:true
+ };
+ isAuthenticated=true;
+
+ showPrivateView();
+
+ inventory=readInventoryCache(true);
+ render();
+
+ showMessage("وضع أوفلاين: تم فتح البيانات المحفوظة بعد التحقق من جلسة هذا الجهاز.");
+ return true;
+}
+
+/* تسجيل الخروج وإخفاء المخزون فوراً */
+async function logout(){
+ clearPrivateView();
+ setJson(META_KEY,{});
+
+ document.getElementById("email").value="";
+ document.getElementById("password").value="";
+
+ try{
+  if(db)await db.auth.signOut();
+ }catch(e){}
+
+ resetForm();
+ showMessage("تم تسجيل الخروج. المخزون مخفي حتى تسجيل الدخول مجدداً.");
+}
+
+/* تحميل المخزون لا يعمل إلا بعد المصادقة والعضوية */
+async function loadInventory(){
+ if(!isAuthenticated||!currentUser||!organizationId||!role){
+  clearPrivateView();
+  showMessage("يجب تسجيل الدخول والتحقق من العضوية أولاً.",true);
+  return;
+ }
+
+ if(!navigator.onLine){
+  inventory=readInventoryCache(true);
+  render();
+  showMessage("أوفلاين: تم عرض النسخة المحفوظة للمؤسسة المسجل بها.");
+  return;
+ }
+
+ if(!db){
+  inventory=[];
+  render();
+  showMessage("مكتبة الاتصال غير متاحة.",true);
+  return;
+ }
+
+ try{
+  let q=db.from(TABLE)
+   .select("*")
+   .eq("organization_id",organizationId)
+   .order("created_at",{ascending:false});
+
+  const {data,error}=await q;
+  if(error)throw error;
+
+  inventory=data||[];
+  saveInventoryCache();
+  render();
+  showMessage("تم تحديث المخزون من قاعدة البيانات.");
+ }catch(e){
+  const cachedOrg=getJson(CACHE_ORG_KEY,null);
+
+  if(cachedOrg===organizationId){
+   inventory=readInventoryCache(false);
+   render();
+   showMessage("تعذر الاتصال بالسحابة؛ عُرضت نسخة المؤسسة المحفوظة. "+e.message,true);
+  }else{
+   inventory=[];
+   render();
+   showMessage("تعذر الاتصال، ولا توجد نسخة محلية مؤكدة لهذه المؤسسة. "+e.message,true);
+  }
+ }
+}
+
+/* إعادة ضبط نموذج الرولة */
 function resetForm(){
- editingId=null;editingSerial=null;
- ["serial","color","width","gsm","weight","length","quantity","blanks","note"].forEach(id=>document.getElementById(id).value="");
- document.getElementById("material").value="";document.getElementById("status").value="available";
- document.getElementById("formTitle").textContent="إضافة رولة جديدة";document.getElementById("saveBtn").textContent="حفظ الرولة";
+ editingId=null;
+ editingSerial=null;
+
+ ["serial","color","width","gsm","weight","length","quantity","blanks","note"]
+ .forEach(id=>document.getElementById(id).value="");
+
+ document.getElementById("material").value="";
+ document.getElementById("status").value="available";
+ document.getElementById("formTitle").textContent="إضافة رولة جديدة";
+ document.getElementById("saveBtn").textContent="حفظ الرولة";
  document.getElementById("cancelEditBtn").classList.add("hidden");
 }
+
 function startEdit(key){
- if(!canEdit())return;const r=inventory.find(x=>String(x.id)===String(key)||String(x.serial_number)===String(key));if(!r)return;
- editingId=r.id||null;editingSerial=r.serial_number;
- for(const [id,k] of [["serial","serial_number"],["material","material"],["color","color"],["width","width"],["gsm","gsm"],["weight","weight"],["length","length"],["quantity","quantity"],["blanks","blanks"],["status","status"],["note","note"]])document.getElementById(id).value=r[k]??(id==="status"?"available":"");
- document.getElementById("formTitle").textContent="تعديل الرولة رقم: "+r.serial_number;document.getElementById("saveBtn").textContent="حفظ التعديلات";
- document.getElementById("cancelEditBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+ if(!canEdit())return;
+
+ const r=inventory.find(x=>
+  String(x.id)===String(key)||
+  String(x.serial_number)===String(key)
+ );
+
+ if(!r)return;
+
+ editingId=r.id||null;
+ editingSerial=r.serial_number;
+
+ for(const [id,k] of [
+  ["serial","serial_number"],
+  ["material","material"],
+  ["color","color"],
+  ["width","width"],
+  ["gsm","gsm"],
+  ["weight","weight"],
+  ["length","length"],
+  ["quantity","quantity"],
+  ["blanks","blanks"],
+  ["status","status"],
+  ["note","note"]
+ ]){
+  document.getElementById(id).value=
+   r[k]??(id==="status"?"available":"");
+ }
+
+ document.getElementById("formTitle").textContent=
+  "تعديل الرولة رقم: "+r.serial_number;
+
+ document.getElementById("saveBtn").textContent="حفظ التعديلات";
+ document.getElementById("cancelEditBtn").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
 }
+
 function makeRecord(){
- const m=meta();return {organization_id:organizationId||m.organizationId,serial_number:document.getElementById("serial").value.trim(),
- material:document.getElementById("material").value,category:document.getElementById("material").value,
- color:document.getElementById("color").value.trim()||null,width:num("width"),gsm:num("gsm"),weight:num("weight"),
- length:num("length"),quantity:num("quantity"),blanks:num("blanks"),status:document.getElementById("status").value,
- note:document.getElementById("note").value.trim()||null,updated_by:currentUser?.id||m.userId||null};
+ const m=meta();
+
+ return {
+  organization_id:organizationId||m.organizationId,
+  serial_number:document.getElementById("serial").value.trim(),
+  material:document.getElementById("material").value,
+  category:document.getElementById("material").value,
+  color:document.getElementById("color").value.trim()||null,
+  width:num("width"),
+  gsm:num("gsm"),
+  weight:num("weight"),
+  length:num("length"),
+  quantity:num("quantity"),
+  blanks:num("blanks"),
+  status:document.getElementById("status").value,
+  note:document.getElementById("note").value.trim()||null,
+  updated_by:currentUser?.id||m.userId||null
+ };
 }
+
+/* إضافة وتعديل الرولات */
 async function saveRoll(){
- if(!canEdit()){showMessage("لا تملك صلاحية الإضافة أو التعديل.",true);return}
- const record=makeRecord();if(!record.serial_number||!record.material){showMessage("رقم الرولة ونوع المادة مطلوبان.",true);return}
- if(!record.organization_id){showMessage("تعذر تحديد المؤسسة. اتصل بالإنترنت وسجّل الدخول مجدداً.",true);return}
- const duplicate=inventory.find(r=>String(r.serial_number).trim().toLowerCase()===record.serial_number.toLowerCase()&&String(r.serial_number)!==String(editingSerial||"")&&(!editingId||String(r.id)!==String(editingId)));
- if(duplicate){showMessage("رقم الرولة موجود مسبقاً في القائمة.",true);return}
- const editing=Boolean(editingId||editingSerial),old=inventory.find(r=>(editingId&&String(r.id)===String(editingId))||(!editingId&&r.serial_number===editingSerial));
+ if(!canEdit()){
+  showMessage("لا تملك صلاحية الإضافة أو التعديل.",true);
+  return;
+ }
+
+ const record=makeRecord();
+
+ if(!record.serial_number||!record.material){
+  showMessage("رقم الرولة ونوع المادة مطلوبان.",true);
+  return;
+ }
+
+ if(!record.organization_id){
+  showMessage("تعذر تحديد المؤسسة. سجّل الدخول مجدداً.",true);
+  return;
+ }
+
+ const duplicate=inventory.find(r=>
+  String(r.serial_number).trim().toLowerCase()===
+  record.serial_number.toLowerCase()&&
+  String(r.serial_number)!==String(editingSerial||"")&&
+  (!editingId||String(r.id)!==String(editingId))
+ );
+
+ if(duplicate){
+  showMessage("رقم الرولة موجود مسبقاً في القائمة.",true);
+  return;
+ }
+
+ const editing=Boolean(editingId||editingSerial);
+ const old=inventory.find(r=>
+  (editingId&&String(r.id)===String(editingId))||
+  (!editingId&&r.serial_number===editingSerial)
+ );
+
  if(!navigator.onLine){
   const q=queue();
+
   if(editing&&old&&String(old.id||"").startsWith("local_")){
-   const ins=q.find(x=>x.op==="insert"&&x.localId===old.id);if(ins)ins.record={...ins.record,...record};
-   else q.push({op:"update",id:old.id,serial_number:old.serial_number,record});
+   const ins=q.find(x=>x.op==="insert"&&x.localId===old.id);
+   if(ins)ins.record={...ins.record,...record};
+   else q.push({
+    op:"update",
+    id:old.id,
+    serial_number:old.serial_number,
+    record
+   });
+
    inventory=inventory.map(x=>x===old?{...x,...record}:x);
+
   }else if(editing){
-   q.push({op:"update",id:editingId,serial_number:editingSerial,record});
+   q.push({
+    op:"update",
+    id:editingId,
+    serial_number:editingSerial,
+    record
+   });
+
    inventory=inventory.map(x=>x===old?{...x,...record}:x);
+
   }else{
    const localId="local_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);
-   record.created_by=currentUser?.id||meta().userId||null;const local={...record,id:localId};
-   q.push({op:"insert",localId,record:local});inventory=[local,...inventory];
+
+   record.created_by=currentUser?.id||meta().userId||null;
+
+   const local={...record,id:localId};
+
+   q.push({op:"insert",localId,record:local});
+   inventory=[local,...inventory];
   }
-  setQueue(q);setJson(CACHE_KEY,inventory);resetForm();render();showMessage("حُفظت العملية على الجهاز. المعلّق للمزامنة: "+q.length);return;
+
+  setQueue(q);
+  saveInventoryCache();
+  resetForm();
+  render();
+
+  showMessage("حُفظت العملية على الجهاز. المعلّق للمزامنة: "+q.length);
+  return;
  }
+
  try{
   if(editing&&old&&old.id&&!String(old.id).startsWith("local_")){
-   const {error}=await db.from(TABLE).update(record).eq("id",old.id).eq("organization_id",record.organization_id);if(error)throw error;
+   const {error}=await db.from(TABLE)
+    .update(record)
+    .eq("id",old.id)
+    .eq("organization_id",record.organization_id);
+
+   if(error)throw error;
   }else{
-   record.created_by=currentUser?.id||meta().userId||null;const {error}=await db.from(TABLE).insert(record);if(error)throw error;
+   record.created_by=currentUser?.id||meta().userId||null;
+
+   const {error}=await db.from(TABLE).insert(record);
+   if(error)throw error;
   }
-  resetForm();await loadInventory();showMessage("تم حفظ الرولة بنجاح.");
- }catch(e){showMessage(e.code==="23505"?"رقم الرولة مكرر في قاعدة البيانات.":"تعذر الحفظ: "+e.message,true)}
+
+  resetForm();
+  await loadInventory();
+  showMessage("تم حفظ الرولة بنجاح.");
+
+ }catch(e){
+  showMessage(
+   e.code==="23505"
+   ?"رقم الرولة مكرر في قاعدة البيانات."
+   :"تعذر الحفظ: "+e.message,
+   true
+  );
+ }
 }
+
+/* حذف الرولات */
 async function deleteRoll(id,serial){
- if(!canDelete()){showMessage("الحذف متاح للمالك أو المشرف فقط.",true);return}
+ if(!canDelete()){
+  showMessage("الحذف متاح للمالك أو المشرف فقط.",true);
+  return;
+ }
+
  if(!confirm("هل تريد حذف الرولة "+serial+"؟"))return;
- const old=inventory.find(r=>r.serial_number===serial);if(!old)return;
+
+ const old=inventory.find(r=>r.serial_number===serial);
+ if(!old)return;
+
  const q=queue();
+
  if(String(id||"").startsWith("local_")){
-  const remaining=q.filter(x=>x.localId!==id&&!(x.op==="update"&&x.id===id));
-  setQueue(remaining);inventory=inventory.filter(r=>r.id!==id);setJson(CACHE_KEY,inventory);render();showMessage("أُلغيت الرولة المحلية غير المزامنة.");return;
+  const remaining=q.filter(x=>
+   x.localId!==id&&
+   !(x.op==="update"&&x.id===id)
+  );
+
+  setQueue(remaining);
+  inventory=inventory.filter(r=>r.id!==id);
+  saveInventoryCache();
+  render();
+  showMessage("أُلغيت الرولة المحلية غير المزامنة.");
+  return;
  }
+
  if(!navigator.onLine){
-  q.push({op:"delete",id,serial_number:serial});setQueue(q);inventory=inventory.filter(r=>r.serial_number!==serial);setJson(CACHE_KEY,inventory);render();showMessage("سُجل الحذف محلياً وسيُنفذ عند عودة الإنترنت.");return;
+  q.push({op:"delete",id,serial_number:serial});
+  setQueue(q);
+
+  inventory=inventory.filter(r=>r.serial_number!==serial);
+  saveInventoryCache();
+  render();
+
+  showMessage("سُجل الحذف محلياً وسيُنفذ عند عودة الإنترنت.");
+  return;
  }
- try{const {error}=await db.from(TABLE).delete().eq("id",id).eq("organization_id",organizationId);if(error)throw error;await loadInventory();showMessage("تم الحذف.")}catch(e){showMessage("تعذر الحذف: "+e.message,true)}
+
+ try{
+  const {error}=await db.from(TABLE)
+   .delete()
+   .eq("id",id)
+   .eq("organization_id",organizationId);
+
+  if(error)throw error;
+
+  await loadInventory();
+  showMessage("تم الحذف.");
+ }catch(e){
+  showMessage("تعذر الحذف: "+e.message,true);
+ }
 }
+
+/* مزامنة العمليات المحفوظة */
 async function syncPendingQueue(){
- if(syncing||!navigator.onLine||!canEdit())return;syncing=true;
- const b=document.getElementById("btnSyncNow");b.disabled=true;let q=queue(),remaining=[],done=0,conflicts=[];
+ if(syncing||!navigator.onLine||!canEdit())return;
+
+ syncing=true;
+
+ const b=document.getElementById("btnSyncNow");
+ b.disabled=true;
+
+ let q=queue();
+ let remaining=[];
+ let done=0;
+ let conflicts=[];
+
  for(const item of q){
   try{
    if(item.op==="insert"){
-    const rec={...item.record};delete rec.id;
-    const {data,error}=await db.from(TABLE).insert(rec).select().single();
-    if(error){if(error.code==="23505"){conflicts.push("رقم "+rec.serial_number+" موجود مسبقاً");remaining.push(item);continue}throw error}
-    inventory=inventory.map(r=>r.id===item.localId?data:r);
+    const rec={...item.record};
+    delete rec.id;
+
+    const {data,error}=await db.from(TABLE)
+     .insert(rec)
+     .select()
+     .single();
+
+    if(error){
+     if(error.code==="23505"){
+      conflicts.push("رقم "+rec.serial_number+" موجود مسبقاً");
+      remaining.push(item);
+      continue;
+     }
+     throw error;
+    }
+
+    inventory=inventory.map(r=>
+     r.id===item.localId?data:r
+    );
+
    }else if(item.op==="update"){
-    let req=db.from(TABLE).update(item.record).eq("organization_id",organizationId);
-    req=item.id&&!String(item.id).startsWith("local_")?req.eq("id",item.id):req.eq("serial_number",item.serial_number);
-    const {error}=await req;if(error)throw error;
+    let req=db.from(TABLE)
+     .update(item.record)
+     .eq("organization_id",organizationId);
+
+    req=item.id&&!String(item.id).startsWith("local_")
+     ?req.eq("id",item.id)
+     :req.eq("serial_number",item.serial_number);
+
+    const {error}=await req;
+    if(error)throw error;
+
    }else if(item.op==="delete"){
-    const {error}=await db.from(TABLE).delete().eq("organization_id",organizationId).eq("serial_number",item.serial_number);if(error)throw error;
+    const {error}=await db.from(TABLE)
+     .delete()
+     .eq("organization_id",organizationId)
+     .eq("serial_number",item.serial_number);
+
+    if(error)throw error;
    }
+
    done++;
-  }catch(e){remaining.push(item);conflicts.push((item.record?.serial_number||item.serial_number||"عملية")+" : "+e.message)}
+
+  }catch(e){
+   remaining.push(item);
+   conflicts.push(
+    (item.record?.serial_number||item.serial_number||"عملية")
+    +" : "+e.message
+   );
+  }
  }
- setQueue(remaining);setJson(CACHE_KEY,inventory);syncing=false;b.disabled=false;
+
+ setQueue(remaining);
+ syncing=false;
+ b.disabled=false;
+
  await loadInventory();
- if(remaining.length)showMessage("تمت مزامنة "+done+" عملية، وبقي "+remaining.length+" للمراجعة. "+conflicts.join(" | "),true);
- else showMessage("اكتملت المزامنة بنجاح. عدد العمليات: "+done);
+
+ if(remaining.length){
+  showMessage(
+   "تمت مزامنة "+done+" عملية، وبقي "+remaining.length+
+   " للمراجعة. "+conflicts.join(" | "),
+   true
+  );
+ }else{
+  showMessage("اكتملت المزامنة بنجاح. عدد العمليات: "+done);
+ }
 }
+
+/* البحث وعرض المخزون */
 function render(){
- const term=(document.getElementById("search")?.value||"").trim().toLowerCase(),status=document.getElementById("filterStatus")?.value||"",material=document.getElementById("filterMaterial")?.value||"",w=document.getElementById("filterWidth")?.value||"",g=document.getElementById("filterGsm")?.value||"";
+ if(!isAuthenticated||!organizationId||!role){
+  document.getElementById("rows").innerHTML="";
+  document.getElementById("count").textContent="0";
+  document.getElementById("totalWeight").textContent="0";
+  return;
+ }
+
+ const term=(document.getElementById("search")?.value||"").trim().toLowerCase();
+ const status=document.getElementById("filterStatus")?.value||"";
+ const material=document.getElementById("filterMaterial")?.value||"";
+ const w=document.getElementById("filterWidth")?.value||"";
+ const g=document.getElementById("filterGsm")?.value||"";
+
  const rows=inventory.filter(r=>{
-  const hay=[r.serial_number,r.material,r.color,r.note,r.width,r.gsm,r.weight,r.quantity].join(" ").toLowerCase();
-  return (!term||hay.includes(term))&&(!status||r.status===status)&&(!material||r.material===material)&&(!w||String(r.width??"")===w)&&(!g||String(r.gsm??"")===g);
+  const hay=[
+   r.serial_number,r.material,r.color,r.note,
+   r.width,r.gsm,r.weight,r.quantity
+  ].join(" ").toLowerCase();
+
+  return (!term||hay.includes(term))&&
+   (!status||r.status===status)&&
+   (!material||r.material===material)&&
+   (!w||String(r.width??"")===w)&&
+   (!g||String(r.gsm??"")===g);
  });
- document.getElementById("rows").innerHTML=rows.map(r=>`<tr><td>${fmt(r.serial_number)}</td><td>${fmt(r.material)}</td><td>${fmt(r.width)}</td><td>${fmt(r.gsm)}</td><td>${fmt(r.weight)}</td><td>${fmt(r.color)}</td><td>${fmt(r.quantity)}</td><td><span class="badge ${r.status==="reserved"?"reserved":"available"}">${r.status==="reserved"?"مرصّد":"متوفر"}</span></td><td>${fmt(r.note)}</td><td class="col-action"><div class="actions">${canEdit()?`<button onclick="startEdit('${esc(r.id||r.serial_number)}')">تعديل</button>`:""}${canDelete()?`<button class="danger" onclick="deleteRoll('${esc(r.id)}','${esc(r.serial_number)}')">حذف</button>`:""}</div></td></tr>`).join("");
+
+ document.getElementById("rows").innerHTML=rows.map(r=>
+  `<tr>
+   <td>${fmt(r.serial_number)}</td>
+   <td>${fmt(r.material)}</td>
+   <td>${fmt(r.width)}</td>
+   <td>${fmt(r.gsm)}</td>
+   <td>${fmt(r.weight)}</td>
+   <td>${fmt(r.color)}</td>
+   <td>${fmt(r.quantity)}</td>
+   <td><span class="badge ${r.status==="reserved"?"reserved":"available"}">${r.status==="reserved"?"مرصّد":"متوفر"}</span></td>
+   <td>${fmt(r.note)}</td>
+   <td class="col-action">
+    <div class="actions">
+     ${canEdit()?`<button onclick="startEdit('${esc(r.id||r.serial_number)}')">تعديل</button>`:""}
+     ${canDelete()?`<button class="danger" onclick="deleteRoll('${esc(r.id)}','${esc(r.serial_number)}')">حذف</button>`:""}
+    </div>
+   </td>
+  </tr>`
+ ).join("");
+
  document.getElementById("count").textContent=rows.length;
- document.getElementById("totalWeight").textContent=rows.reduce((s,r)=>s+(Number(r.weight)||0),0).toLocaleString("en-US",{maximumFractionDigits:2});
+
+ document.getElementById("totalWeight").textContent=
+  rows.reduce((s,r)=>s+(Number(r.weight)||0),0)
+  .toLocaleString("en-US",{maximumFractionDigits:2});
+
  updateSyncButton();
 }
+
+/* تصدير Excel */
 function exportExcel(){
- if(!window.XLSX){showMessage("مكتبة Excel غير متاحة. اتصل بالإنترنت ثم أعد المحاولة.",true);return}
- const data=inventory.map(r=>({"رقم الرولة":r.serial_number,"نوع المادة":r.material,"اللون":r.color,"العرض":r.width,"الغراماج":r.gsm,"الوزن":r.weight,"الطول":r.length,"الكمية":r.quantity,"عدد الفراغات":r.blanks,"الحالة":r.status==="reserved"?"مرصّد":"متوفر","ملاحظة":r.note}));
- const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"المخزون");XLSX.writeFile(wb,"OSMAN_inventory.xlsx");
+ if(!isAuthenticated){
+  showMessage("سجّل الدخول أولاً.",true);
+  return;
+ }
+
+ if(!window.XLSX){
+  showMessage("مكتبة Excel غير متاحة. اتصل بالإنترنت ثم أعد المحاولة.",true);
+  return;
+ }
+
+ const data=inventory.map(r=>({
+  "رقم الرولة":r.serial_number,
+  "نوع المادة":r.material,
+  "اللون":r.color,
+  "العرض":r.width,
+  "الغراماج":r.gsm,
+  "الوزن":r.weight,
+  "الطول":r.length,
+  "الكمية":r.quantity,
+  "عدد الفراغات":r.blanks,
+  "الحالة":r.status==="reserved"?"مرصّد":"متوفر",
+  "ملاحظة":r.note
+ }));
+
+ const ws=XLSX.utils.json_to_sheet(data);
+ const wb=XLSX.utils.book_new();
+
+ XLSX.utils.book_append_sheet(wb,ws,"المخزون");
+ XLSX.writeFile(wb,"OSMAN_inventory.xlsx");
 }
+
+/* استيراد Excel */
 async function importExcel(event){
- const file=event.target.files?.[0];if(!file)return;if(!canEdit()){showMessage("سجّل دخول المشرف أولاً.",true);event.target.value="";return}
+ const file=event.target.files?.[0];
+ if(!file)return;
+
+ if(!canEdit()){
+  showMessage("سجّل دخول المشرف أولاً.",true);
+  event.target.value="";
+  return;
+ }
+
  try{
-  const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]],data=XLSX.utils.sheet_to_json(sheet,{defval:""});
-  const map={"رقم الرولة":"serial_number","رقم الروله":"serial_number","serial_number":"serial_number","النوع":"material","نوع المادة":"material","material":"material","اللون":"color","color":"color","العرض":"width","قياس العرض":"width","width":"width","الغراماج":"gsm","gsm":"gsm","الوزن":"weight","weight":"weight","الطول":"length","length":"length","الكمية":"quantity","quantity":"quantity","عدد الفراغات":"blanks","blanks":"blanks","ملاحظة":"note","الملاحظة":"note","note":"note"};
+  const buf=await file.arrayBuffer();
+  const wb=XLSX.read(buf,{type:"array"});
+  const sheet=wb.Sheets[wb.SheetNames[0]];
+  const data=XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+  const map={
+   "رقم الرولة":"serial_number",
+   "رقم الروله":"serial_number",
+   "serial_number":"serial_number",
+   "النوع":"material",
+   "نوع المادة":"material",
+   "material":"material",
+   "اللون":"color",
+   "color":"color",
+   "العرض":"width",
+   "قياس العرض":"width",
+   "width":"width",
+   "الغراماج":"gsm",
+   "gsm":"gsm",
+   "الوزن":"weight",
+   "weight":"weight",
+   "الطول":"length",
+   "length":"length",
+   "الكمية":"quantity",
+   "quantity":"quantity",
+   "عدد الفراغات":"blanks",
+   "blanks":"blanks",
+   "ملاحظة":"note",
+   "الملاحظة":"note",
+   "note":"note"
+  };
+
   let added=0,skipped=0,errors=0;
+
   for(const row of data){
-   const rec={};for(const [k,v] of Object.entries(row)){const key=map[String(k).trim().toLowerCase()];if(key)rec[key]=v}
-   if(!rec.serial_number||!rec.material){errors++;continue}
-   rec.serial_number=String(rec.serial_number).trim();if(inventory.some(r=>String(r.serial_number).trim().toLowerCase()===rec.serial_number.toLowerCase())){skipped++;continue}
-   rec.organization_id=organizationId||meta().organizationId;rec.category=rec.material;rec.status="available";rec.updated_by=currentUser?.id||meta().userId||null;rec.created_by=rec.updated_by;
-   for(const k of ["width","gsm","weight","length","quantity","blanks"])rec[k]=rec[k]===""||rec[k]===undefined?null:Number(rec[k]);
-   if(!navigator.onLine){const localId="local_"+Date.now()+"_"+added;const local={...rec,id:localId};inventory.unshift(local);const q=queue();q.push({op:"insert",localId,record:local});setQueue(q);added++}
-   else{const {data:created,error}=await db.from(TABLE).insert(rec).select().single();if(error){if(error.code==="23505")skipped++;else errors++}else{inventory.unshift(created);added++}}
+   const rec={};
+
+   for(const [k,v] of Object.entries(row)){
+    const key=map[String(k).trim().toLowerCase()];
+    if(key)rec[key]=v;
+   }
+
+   if(!rec.serial_number||!rec.material){
+    errors++;
+    continue;
+   }
+
+   rec.serial_number=String(rec.serial_number).trim();
+
+   if(inventory.some(r=>
+    String(r.serial_number).trim().toLowerCase()===
+    rec.serial_number.toLowerCase()
+   )){
+    skipped++;
+    continue;
+   }
+
+   rec.organization_id=organizationId;
+   rec.category=rec.material;
+   rec.status="available";
+   rec.updated_by=currentUser?.id||meta().userId||null;
+   rec.created_by=rec.updated_by;
+
+   for(const k of ["width","gsm","weight","length","quantity","blanks"]){
+    rec[k]=rec[k]===""||rec[k]===undefined?null:Number(rec[k]);
+   }
+
+   if(!navigator.onLine){
+    const localId="local_"+Date.now()+"_"+added;
+    const local={...rec,id:localId};
+
+    inventory.unshift(local);
+
+    const q=queue();
+    q.push({op:"insert",localId,record:local});
+    setQueue(q);
+
+    added++;
+   }else{
+    const {data:created,error}=await db.from(TABLE)
+     .insert(rec)
+     .select()
+     .single();
+
+    if(error){
+     if(error.code==="23505")skipped++;
+     else errors++;
+    }else{
+     inventory.unshift(created);
+     added++;
+    }
+   }
   }
-  setJson(CACHE_KEY,inventory);render();showMessage(`انتهى الاستيراد: أضيف ${added}، مكرر/متروك ${skipped}، غير صالح أو به خطأ ${errors}.`);
- }catch(e){showMessage("تعذر قراءة ملف Excel: "+e.message,true)}
+
+  saveInventoryCache();
+  render();
+
+  showMessage(
+   `انتهى الاستيراد: أضيف ${added}، مكرر/متروك ${skipped}، غير صالح أو به خطأ ${errors}.`
+  );
+
+ }catch(e){
+  showMessage("تعذر قراءة ملف Excel: "+e.message,true);
+ }
+
  event.target.value="";
 }
+
+/* النسخة الاحتياطية */
 function backupJSON(){
- const payload={app:"OSMAN",version:3,createdAt:new Date().toISOString(),organizationId,inventory,queue:queue()};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="OSMAN_backup_"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+ if(!isAuthenticated){
+  showMessage("سجّل الدخول أولاً.",true);
+  return;
+ }
+
+ const payload={
+  app:"OSMAN",
+  version:3,
+  createdAt:new Date().toISOString(),
+  organizationId,
+  inventory,
+  queue:queue()
+ };
+
+ const blob=new Blob(
+  [JSON.stringify(payload,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="OSMAN_backup_"+new Date().toISOString().slice(0,10)+".json";
+ a.click();
+
+ URL.revokeObjectURL(url);
 }
+
+/* استعادة JSON */
 async function restoreJSON(event){
- const file=event.target.files?.[0];if(!file)return;if(!canEdit()){showMessage("سجّل دخول المشرف أولاً.",true);event.target.value="";return}
+ const file=event.target.files?.[0];
+ if(!file)return;
+
+ if(!canEdit()){
+  showMessage("سجّل دخول المشرف أولاً.",true);
+  event.target.value="";
+  return;
+ }
+
  try{
-  const obj=JSON.parse(await file.text());if(!Array.isArray(obj.inventory)){throw new Error("ملف النسخة الاحتياطية لا يحتوي قائمة مخزون صحيحة.")}
-  if(!confirm("سيتم دمج السجلات الجديدة فقط دون حذف الموجود. هل تريد المتابعة؟"))return;
+  const obj=JSON.parse(await file.text());
+
+  if(!Array.isArray(obj.inventory)){
+   throw new Error("ملف النسخة الاحتياطية لا يحتوي قائمة مخزون صحيحة.");
+  }
+
+  if(!confirm("سيتم دمج السجلات الجديدة فقط دون حذف الموجود. هل تريد المتابعة؟")){
+   event.target.value="";
+   return;
+  }
+
   let added=0,skipped=0;
+
   for(const r of obj.inventory){
-   if(!r.serial_number||inventory.some(x=>String(x.serial_number)===String(r.serial_number))){skipped++;continue}
-   const rec={...r,organization_id:organizationId||r.organization_id};delete rec.id;
-   if(!navigator.onLine){const id="local_"+Date.now()+"_"+added;const local={...rec,id};inventory.unshift(local);const q=queue();q.push({op:"insert",localId:id,record:local});setQueue(q)}
-   else{const {data,error}=await db.from(TABLE).insert(rec).select().single();if(error){skipped++;continue}inventory.unshift(data)}
+   if(!r.serial_number||inventory.some(x=>
+    String(x.serial_number)===String(r.serial_number)
+   )){
+    skipped++;
+    continue;
+   }
+
+   const rec={...r,organization_id:organizationId};
+   delete rec.id;
+
+   if(!navigator.onLine){
+    const id="local_"+Date.now()+"_"+added;
+    const local={...rec,id};
+
+    inventory.unshift(local);
+
+    const q=queue();
+    q.push({op:"insert",localId:id,record:local});
+    setQueue(q);
+
+   }else{
+    const {data,error}=await db.from(TABLE)
+     .insert(rec)
+     .select()
+     .single();
+
+    if(error){
+     skipped++;
+     continue;
+    }
+
+    inventory.unshift(data);
+   }
+
    added++;
   }
-  setJson(CACHE_KEY,inventory);render();showMessage(`تم الدمج: ${added} سجل جديد، وتم تجاوز ${skipped} سجل.`);
- }catch(e){showMessage("فشلت الاستعادة: "+e.message,true)}
+
+  saveInventoryCache();
+  render();
+
+  showMessage(
+   `تم الدمج: ${added} سجل جديد، وتم تجاوز ${skipped} سجل.`
+  );
+
+ }catch(e){
+  showMessage("فشلت الاستعادة: "+e.message,true);
+ }
+
  event.target.value="";
 }
-window.addEventListener("online",async()=>{updateNetStatus();showMessage("عاد الاتصال. جارٍ تحديث البيانات والمزامنة عند توفر جلسة مشرف.");if(isAdmin)await syncPendingQueue();else await loadInventory()});
-window.addEventListener("offline",()=>{updateNetStatus();inventory=getJson(CACHE_KEY,[]);render();showMessage("انقطع الإنترنت. يمكنك البحث في النسخة المحلية، والحفظ المحلي بعد دخول المشرف سابقاً.")});
+
+/* تغير حالة الإنترنت */
+window.addEventListener("online",async()=>{
+ updateNetStatus();
+
+ if(!isAuthenticated){
+  showMessage("عاد الاتصال. سجّل الدخول للتحقق من العضوية.");
+  return;
+ }
+
+ showMessage("عاد الاتصال. جارٍ تحديث البيانات والمزامنة.");
+
+ if(canEdit()&&queue().length){
+  await syncPendingQueue();
+ }else{
+  await loadInventory();
+ }
+});
+
+window.addEventListener("offline",()=>{
+ updateNetStatus();
+
+ if(!isAuthenticated){
+  clearPrivateView();
+  showMessage("أنت غير مسجل الدخول. المخزون محمي.",true);
+  return;
+ }
+
+ inventory=readInventoryCache(true);
+ render();
+
+ showMessage("انقطع الإنترنت. يمكنك استخدام البيانات المحفوظة لهذه الجلسة.");
+});
+
+/* بداية التطبيق */
 window.addEventListener("load",async()=>{
- if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
- updateNetStatus();inventory=getJson(CACHE_KEY,[]);render();
- if(!navigator.onLine){await restoreOfflineAdmin();inventory=getJson(CACHE_KEY,[]);render();showMessage("تم فتح النسخة المحلية دون إنترنت.");return}
+ if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ }
+
+ updateNetStatus();
+ clearPrivateView();
+
+ if(!db){
+  showMessage("تعذر تحميل مكتبة الاتصال. اتصل بالإنترنت وأعد فتح التطبيق.",true);
+  return;
+ }
+
  try{
-  const {data}=await db.auth.getSession();
-  if(data?.session?.user)await startAdminSession(data.session.user);else await loadInventory();
- }catch(e){inventory=getJson(CACHE_KEY,[]);render();showMessage("تعذر الاتصال؛ عُرضت البيانات المحلية. "+e.message,true)}
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+
+  const user=data?.session?.user;
+
+  if(!user){
+   clearPrivateView();
+   showMessage("يرجى تسجيل الدخول لعرض المخزون.");
+   return;
+  }
+
+  if(navigator.onLine){
+   await startAdminSession(user);
+  }else{
+   const restored=await restoreOfflineSession(user);
+
+   if(!restored){
+    clearPrivateView();
+    showMessage("لا توجد جلسة سابقة موثقة لهذا الحساب على هذا الجهاز. يلزم الاتصال بالإنترنت وتسجيل الدخول.",true);
+   }
+  }
+
+ }catch(e){
+  clearPrivateView();
+  showMessage("تعذر التحقق من الحساب أو العضوية: "+e.message,true);
+ }
 });
 </script>
 </body>
