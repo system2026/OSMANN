@@ -992,110 +992,193 @@ async function importExcel(event){
   event.target.value="";
   return;
  }
+ if(!db||!organizationId){
+  showMessage("تعذر الاتصال بقاعدة البيانات أو تحديد المؤسسة.",true);
+  event.target.value="";
+  return;
+ }
+
+ let added=0,skipped=0,errors=0;
+ const errorDetails=[];
+ const seen=new Set(
+  inventory.map(r=>String(r.serial_number??"").trim().toLowerCase()).filter(Boolean)
+ );
+
+ function normalizeDigits(value){
+  return String(value??"")
+   .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+   .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+ }
+ function toNumber(value){
+  if(value===null||value===undefined||String(value).trim()==="")return null;
+  let s=normalizeDigits(value).trim().replace(/\s/g,"");
+  s=s.replace(/٫/g,".").replace(/٬/g,"");
+  if(s.includes(",")&&!s.includes("."))s=s.replace(",",".");
+  else s=s.replace(/,/g,"");
+  const n=Number(s);
+  return Number.isFinite(n)?n:null;
+ }
 
  try{
+  if(!window.XLSX)throw new Error("مكتبة Excel غير محمّلة. حدّث الصفحة مع الإنترنت.");
+
   const buf=await file.arrayBuffer();
-  const wb=XLSX.read(buf,{type:"array"});
+  const wb=XLSX.read(buf,{type:"array",cellDates:false});
+  if(!wb.SheetNames.length)throw new Error("ملف Excel لا يحتوي على أوراق.");
   const sheet=wb.Sheets[wb.SheetNames[0]];
-  const data=XLSX.utils.sheet_to_json(sheet,{defval:""});
+  const data=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false});
+  if(!data.length)throw new Error("لم أجد صفوف بيانات في الورقة الأولى.");
 
   const map={
-   "رقم الرولة":"serial_number",
-   "رقم الروله":"serial_number",
-   "serial_number":"serial_number",
-   "النوع":"material",
-   "نوع المادة":"material",
-   "material":"material",
-   "اللون":"color",
-   "color":"color",
-   "العرض":"width",
-   "قياس العرض":"width",
-   "width":"width",
-   "الغراماج":"gsm",
-   "gsm":"gsm",
-   "الوزن":"weight",
-   "weight":"weight",
-   "الطول":"length",
-   "length":"length",
-   "الكمية":"quantity",
-   "quantity":"quantity",
-   "عدد الفراغات":"blanks",
-   "blanks":"blanks",
-   "ملاحظة":"note",
-   "الملاحظة":"note",
-   "note":"note"
+   "رقم الرولة":"serial_number","رقم الروله":"serial_number",
+   "الرول":"serial_number","الرولة":"serial_number",
+   "roll":"serial_number","roll number":"serial_number",
+   "serial":"serial_number","serial_number":"serial_number",
+   "النوع":"material","نوع المادة":"material","المادة":"material",
+   "الصنف":"material","material":"material",
+   "اللون":"color","color":"color",
+   "العرض":"width","قياس العرض":"width","القياس":"width","width":"width",
+   "الغراماج":"gsm","جراماج":"gsm","gsm":"gsm",
+   "الوزن":"weight","weight":"weight",
+   "الطول":"length","length":"length",
+   "الكمية":"quantity","quantity":"quantity",
+   "عدد الفراغات":"blanks","blanks":"blanks",
+   "ملاحظة":"note","الملاحظة":"note","ملاحظات":"note","ملاحضة":"note","note":"note"
   };
 
-  let added=0,skipped=0,errors=0;
-
-  for(const row of data){
+  const candidates=[];
+  for(let i=0;i<data.length;i++){
+   const sourceRow=data[i];
    const rec={};
-
-   for(const [k,v] of Object.entries(row)){
+   for(const [k,v] of Object.entries(sourceRow)){
     const key=map[String(k).trim().toLowerCase()];
     if(key)rec[key]=v;
    }
 
-   if(!rec.serial_number||!rec.material){
+   const serial=String(rec.serial_number??"").trim();
+   if(!serial){
     errors++;
+    if(errorDetails.length<10)errorDetails.push("صف Excel "+(i+2)+": رقم الرولة فارغ أو اسم عموده غير معروف.");
     continue;
    }
 
-   rec.serial_number=String(rec.serial_number).trim();
-
-   if(inventory.some(r=>
-    String(r.serial_number).trim().toLowerCase()===
-    rec.serial_number.toLowerCase()
-   )){
+   const serialKey=serial.toLowerCase();
+   if(seen.has(serialKey)){
     skipped++;
     continue;
    }
+   seen.add(serialKey);
 
-   rec.organization_id=organizationId;
-   rec.category=rec.material;
-   rec.status="available";
-   rec.updated_by=currentUser?.id||meta().userId||null;
-   rec.created_by=rec.updated_by;
-
-   for(const k of ["width","gsm","weight","length","quantity","blanks"]){
-    rec[k]=rec[k]===""||rec[k]===undefined?null:Number(rec[k]);
+   const material=String(rec.material??"").trim();
+   if(!material){
+    errors++;
+    if(errorDetails.length<10)errorDetails.push("الرولة "+serial+": المادة فارغة.");
+    continue;
    }
 
-   if(!navigator.onLine){
-    const localId="local_"+Date.now()+"_"+added;
-    const local={...rec,id:localId};
+   const userId=currentUser?.id||meta().userId||null;
+   candidates.push({
+    organization_id:organizationId,
+    serial_number:serial,
+    material,
+    category:material,
+    color:String(rec.color??"").trim()||null,
+    width:toNumber(rec.width),
+    gsm:toNumber(rec.gsm),
+    weight:toNumber(rec.weight),
+    length:toNumber(rec.length),
+    quantity:toNumber(rec.quantity),
+    blanks:toNumber(rec.blanks),
+    status:"available",
+    note:String(rec.note??"").trim()||null,
+    created_by:userId,
+    updated_by:userId
+   });
+  }
+
+  if(!candidates.length){
+   showMessage("لا توجد سجلات صالحة. مكرر/موجود: "+skipped+"، أخطاء: "+errors+".",true);
+   return;
+  }
+
+  if(!navigator.onLine){
+   const q=queue();
+   for(let i=0;i<candidates.length;i++){
+    const localId="local_"+Date.now()+"_"+i+"_"+Math.random().toString(36).slice(2,7);
+    const local={...candidates[i],id:localId};
     inventory.unshift(local);
-
-    const q=queue();
     q.push({op:"insert",localId,record:local});
-    setQueue(q);
     added++;
-   }else{
-    const {data:created,error}=await db.from(TABLE)
-     .insert(rec).select().single();
+   }
+   setQueue(q);
+   saveInventoryCache();
+   render();
+   showMessage("لا يوجد اتصال. حُفظت "+added+" رولة محلياً وستتم مزامنتها عند عودة الإنترنت.");
+   return;
+  }
 
-    if(error){
-     if(error.code==="23505")skipped++;
-     else errors++;
-    }else{
-     inventory.unshift(created);
-     added++;
+  /* إرسال جميع السجلات الصالحة في طلب إدخال واحد */
+  showMessage("جارٍ إرسال "+candidates.length+" رولة في طلب واحد...");
+  const {data:created,error}=await db.from(TABLE)
+   .insert(candidates)
+   .select();
+
+  if(!error){
+   const saved=created||[];
+   inventory.unshift(...saved);
+   added=saved.length;
+
+   if(added!==candidates.length){
+    const savedSerials=new Set(saved.map(r=>String(r.serial_number)));
+    const missing=candidates.filter(r=>!savedSerials.has(String(r.serial_number)));
+    errors+=missing.length;
+    missing.slice(0,10).forEach(r=>{
+     if(errorDetails.length<10)errorDetails.push("الرولة "+r.serial_number+": لم يؤكد الخادم حفظها.");
+    });
+   }
+  }else{
+   /* عند رفض الإدخال الجماعي، نحدد السجلات المسببة ونحفظ السليم */
+   const batchError=error.message||"خطأ غير معروف";
+   if(errorDetails.length<10)errorDetails.push("تعذر الإدخال الجماعي: "+batchError);
+
+   for(const rec of candidates){
+    try{
+     const {data:one,error:oneError}=await db.from(TABLE)
+      .insert(rec).select().single();
+
+     if(oneError){
+      if(oneError.code==="23505"){
+       skipped++;
+      }else{
+       errors++;
+       if(errorDetails.length<10)errorDetails.push("الرولة "+rec.serial_number+": "+oneError.message);
+      }
+     }else{
+      inventory.unshift(one);
+      added++;
+     }
+    }catch(e){
+     errors++;
+     if(errorDetails.length<10)errorDetails.push("الرولة "+rec.serial_number+": "+(e.message||String(e)));
     }
    }
   }
 
   saveInventoryCache();
   render();
-  showMessage(
-   `انتهى الاستيراد: أضيف ${added}، مكرر/متروك ${skipped}، غير صالح أو به خطأ ${errors}.`
-  );
+
+  let summary="انتهى الاستيراد: أضيف "+added+
+   "، مكرر/موجود "+skipped+
+   "، غير صالح أو به خطأ "+errors+".";
+  if(errorDetails.length)summary+=" التفاصيل: "+errorDetails.join(" | ");
+  showMessage(summary,errors>0);
+
  }catch(e){
-  showMessage("تعذر قراءة ملف Excel: "+e.message,true);
+  showMessage("تعذر قراءة أو استيراد ملف Excel: "+(e.message||String(e)),true);
+ }finally{
+  event.target.value="";
  }
-
- event.target.value="";
 }
-
 /* النسخة الاحتياطية */
 function backupJSON(){
  if(!isAuthenticated){
