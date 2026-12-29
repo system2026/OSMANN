@@ -76,33 +76,32 @@ tbody tr:nth-child(even){background:#f0f7fd}
 
 <main>
 
-<!-- شريط التحكم -->
 <section class="panel no-print">
 <div class="toolbar">
 <strong id="userInfo" style="flex:2;padding:5px">يرجى تسجيل الدخول لعرض المخزون</strong>
-
 <button class="secondary hidden" id="btnRefresh" onclick="loadInventory()">تحديث</button>
 <button class="secondary hidden" id="btnExport" onclick="exportExcel()">تصدير Excel</button>
 <button class="secondary hidden" id="btnBackup" onclick="backupJSON()">نسخة احتياطية</button>
 <button class="secondary hidden" id="btnPrint" onclick="window.print()">طباعة / PDF</button>
-
-<button id="btnShowLogin" onclick="toggleLoginBox()">تسجيل الدخول</button>
+<button id="btnShowLogin" onclick="toggleLoginBox()">تسجيل الدخول / إنشاء حساب</button>
 <button id="btnSyncNow" class="warning hidden" onclick="syncPendingQueue()">مزامنة المعلّق</button>
 <button id="btnLogout" class="danger hidden" onclick="logout()">خروج</button>
 </div>
 <div id="message">المخزون محمي. سجّل الدخول أولاً.</div>
 </section>
 
-<!-- تسجيل الدخول -->
+<!-- تسجيل الدخول وإنشاء حساب -->
 <section id="loginPanel" class="panel login-box no-print hidden">
-<h3>تسجيل الدخول إلى OSMAN</h3>
+<h3>الدخول إلى OSMAN</h3>
 <input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني">
 <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
 <div class="toolbar">
 <button onclick="login()">دخول</button>
+<button class="primary" onclick="registerAccount()">إنشاء حساب جديد</button>
 <button class="secondary" onclick="toggleLoginBox()">إلغاء</button>
 </div>
 <div id="loginMessage"></div>
+<div class="small-note">الحسابات الجديدة تحصل على صلاحية مشاهدة المخزون والبحث فقط.</div>
 </section>
 
 <!-- لوحة الإدارة -->
@@ -132,7 +131,6 @@ tbody tr:nth-child(even){background:#f0f7fd}
 </select>
 <input id="note" placeholder="ملاحظة / القسم والصف">
 </div>
-
 <div class="toolbar" style="margin-top:11px">
 <button class="primary" id="saveBtn" onclick="saveRoll()">حفظ الرولة</button>
 <button class="secondary hidden" id="cancelEditBtn" onclick="resetForm()">إلغاء التعديل</button>
@@ -146,7 +144,6 @@ tbody tr:nth-child(even){background:#f0f7fd}
 <div class="small-note">الاستيراد يضيف سجلات جديدة فقط، ولا يستبدل الرولات الموجودة تلقائياً.</div>
 </section>
 
-<!-- البحث: لا يظهر قبل التحقق من العضوية -->
 <section class="panel no-print hidden" id="inventorySearchPanel">
 <h3>البحث والتصفية</h3>
 <div class="grid">
@@ -170,7 +167,6 @@ tbody tr:nth-child(even){background:#f0f7fd}
 </div>
 </section>
 
-<!-- المخزون: مخفي افتراضياً -->
 <section class="panel hidden" id="inventoryPanel">
 <h3>قائمة المخزون - OSMAN</h3>
 <div class="table-wrap">
@@ -204,7 +200,6 @@ tbody tr:nth-child(even){background:#f0f7fd}
 <script>
 "use strict";
 
-/* إعداد الاتصال - دون تغيير بيانات المشروع أو أسماء الجداول */
 const SUPABASE_URL="https://yidixhbwpnxtomwmcxtl.supabase.co";
 const SUPABASE_KEY="sb_publishable_ycC37SM2yKXc-YkMuqEsgA_7H18MnVc";
 const TABLE="osman_inventory";
@@ -228,7 +223,6 @@ let editingId=null;
 let editingSerial=null;
 let syncing=false;
 
-/* أدوات التخزين */
 function getJson(k,fb){
  try{
   const v=localStorage.getItem(k);
@@ -295,7 +289,6 @@ function updateNetStatus(){
  e.className="net-bar "+(online?"online":"offline");
 }
 
-/* إخفاء كل البيانات عند عدم وجود جلسة مصادق عليها */
 function clearPrivateView(){
  isAuthenticated=false;
  currentUser=null;
@@ -324,7 +317,6 @@ function clearPrivateView(){
  document.getElementById("loginPanel").classList.add("hidden");
 }
 
-/* إظهار الواجهة بعد إثبات العضوية */
 function showPrivateView(){
  if(!isAuthenticated||!currentUser||!organizationId||!role){
   clearPrivateView();
@@ -413,11 +405,64 @@ async function login(){
   out.textContent="";
  }catch(e){
   clearPrivateView();
-
   try{await db.auth.signOut()}catch(x){}
-
   out.textContent="تعذر الدخول: "+e.message;
   showMessage("لم يتم السماح بالدخول أو لم يتم التحقق من العضوية.",true);
+ }
+}
+
+/* إنشاء حساب جديد */
+async function registerAccount(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const out=document.getElementById("loginMessage");
+
+ if(!email||!password){
+  out.textContent="أدخل البريد الإلكتروني وكلمة المرور.";
+  return;
+ }
+
+ if(password.length<6){
+  out.textContent="كلمة المرور يجب ألا تقل عن 6 أحرف.";
+  return;
+ }
+
+ if(!navigator.onLine){
+  out.textContent="إنشاء الحساب يحتاج إلى الإنترنت.";
+  return;
+ }
+
+ if(!db){
+  out.textContent="مكتبة الاتصال غير محمّلة. حدّث الصفحة مع الإنترنت.";
+  return;
+ }
+
+ out.textContent="جارٍ إنشاء الحساب...";
+
+ try{
+  const {data,error}=await db.auth.signUp({
+   email,
+   password,
+   options:{
+    emailRedirectTo:window.location.origin+window.location.pathname
+   }
+  });
+
+  if(error)throw error;
+
+  if(data?.session&&data?.user){
+   await startAdminSession(data.user);
+   document.getElementById("loginPanel").classList.add("hidden");
+   document.getElementById("password").value="";
+   out.textContent="";
+   showMessage("تم إنشاء الحساب والدخول بنجاح. صلاحيتك مشاهدة المخزون فقط.");
+  }else{
+   out.textContent=
+    "تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيد الحساب، ثم ارجع وسجّل الدخول.";
+  }
+
+ }catch(e){
+  out.textContent="تعذر إنشاء الحساب: "+e.message;
  }
 }
 
@@ -447,7 +492,6 @@ async function startAdminSession(user){
  isAdmin=["owner","admin","editor"].includes(role);
  isAuthenticated=true;
 
- /* تخزين بيانات آخر جلسة مصادق عليها لهذا الجهاز */
  setJson(META_KEY,{
   organizationId,
   role,
@@ -497,7 +541,7 @@ async function restoreOfflineSession(user){
  return true;
 }
 
-/* تسجيل الخروج وإخفاء المخزون فوراً */
+/* تسجيل الخروج */
 async function logout(){
  clearPrivateView();
  setJson(META_KEY,{});
@@ -513,7 +557,7 @@ async function logout(){
  showMessage("تم تسجيل الخروج. المخزون مخفي حتى تسجيل الدخول مجدداً.");
 }
 
-/* تحميل المخزون لا يعمل إلا بعد المصادقة والعضوية */
+/* تحميل المخزون */
 async function loadInventory(){
  if(!isAuthenticated||!currentUser||!organizationId||!role){
   clearPrivateView();
@@ -536,12 +580,11 @@ async function loadInventory(){
  }
 
  try{
-  let q=db.from(TABLE)
+  const {data,error}=await db.from(TABLE)
    .select("*")
    .eq("organization_id",organizationId)
    .order("created_at",{ascending:false});
 
-  const {data,error}=await q;
   if(error)throw error;
 
   inventory=data||[];
@@ -680,32 +723,15 @@ async function saveRoll(){
   if(editing&&old&&String(old.id||"").startsWith("local_")){
    const ins=q.find(x=>x.op==="insert"&&x.localId===old.id);
    if(ins)ins.record={...ins.record,...record};
-   else q.push({
-    op:"update",
-    id:old.id,
-    serial_number:old.serial_number,
-    record
-   });
-
+   else q.push({op:"update",id:old.id,serial_number:old.serial_number,record});
    inventory=inventory.map(x=>x===old?{...x,...record}:x);
-
   }else if(editing){
-   q.push({
-    op:"update",
-    id:editingId,
-    serial_number:editingSerial,
-    record
-   });
-
+   q.push({op:"update",id:editingId,serial_number:editingSerial,record});
    inventory=inventory.map(x=>x===old?{...x,...record}:x);
-
   }else{
    const localId="local_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);
-
    record.created_by=currentUser?.id||meta().userId||null;
-
    const local={...record,id:localId};
-
    q.push({op:"insert",localId,record:local});
    inventory=[local,...inventory];
   }
@@ -714,22 +740,18 @@ async function saveRoll(){
   saveInventoryCache();
   resetForm();
   render();
-
   showMessage("حُفظت العملية على الجهاز. المعلّق للمزامنة: "+q.length);
   return;
  }
 
  try{
   if(editing&&old&&old.id&&!String(old.id).startsWith("local_")){
-   const {error}=await db.from(TABLE)
-    .update(record)
+   const {error}=await db.from(TABLE).update(record)
     .eq("id",old.id)
     .eq("organization_id",record.organization_id);
-
    if(error)throw error;
   }else{
    record.created_by=currentUser?.id||meta().userId||null;
-
    const {error}=await db.from(TABLE).insert(record);
    if(error)throw error;
   }
@@ -737,7 +759,6 @@ async function saveRoll(){
   resetForm();
   await loadInventory();
   showMessage("تم حفظ الرولة بنجاح.");
-
  }catch(e){
   showMessage(
    e.code==="23505"
@@ -764,10 +785,8 @@ async function deleteRoll(id,serial){
 
  if(String(id||"").startsWith("local_")){
   const remaining=q.filter(x=>
-   x.localId!==id&&
-   !(x.op==="update"&&x.id===id)
+   x.localId!==id&&!(x.op==="update"&&x.id===id)
   );
-
   setQueue(remaining);
   inventory=inventory.filter(r=>r.id!==id);
   saveInventoryCache();
@@ -779,23 +798,18 @@ async function deleteRoll(id,serial){
  if(!navigator.onLine){
   q.push({op:"delete",id,serial_number:serial});
   setQueue(q);
-
   inventory=inventory.filter(r=>r.serial_number!==serial);
   saveInventoryCache();
   render();
-
   showMessage("سُجل الحذف محلياً وسيُنفذ عند عودة الإنترنت.");
   return;
  }
 
  try{
-  const {error}=await db.from(TABLE)
-   .delete()
+  const {error}=await db.from(TABLE).delete()
    .eq("id",id)
    .eq("organization_id",organizationId);
-
   if(error)throw error;
-
   await loadInventory();
   showMessage("تم الحذف.");
  }catch(e){
@@ -808,7 +822,6 @@ async function syncPendingQueue(){
  if(syncing||!navigator.onLine||!canEdit())return;
 
  syncing=true;
-
  const b=document.getElementById("btnSyncNow");
  b.disabled=true;
 
@@ -824,9 +837,7 @@ async function syncPendingQueue(){
     delete rec.id;
 
     const {data,error}=await db.from(TABLE)
-     .insert(rec)
-     .select()
-     .single();
+     .insert(rec).select().single();
 
     if(error){
      if(error.code==="23505"){
@@ -837,13 +848,10 @@ async function syncPendingQueue(){
      throw error;
     }
 
-    inventory=inventory.map(r=>
-     r.id===item.localId?data:r
-    );
+    inventory=inventory.map(r=>r.id===item.localId?data:r);
 
    }else if(item.op==="update"){
-    let req=db.from(TABLE)
-     .update(item.record)
+    let req=db.from(TABLE).update(item.record)
      .eq("organization_id",organizationId);
 
     req=item.id&&!String(item.id).startsWith("local_")
@@ -854,16 +862,13 @@ async function syncPendingQueue(){
     if(error)throw error;
 
    }else if(item.op==="delete"){
-    const {error}=await db.from(TABLE)
-     .delete()
+    const {error}=await db.from(TABLE).delete()
      .eq("organization_id",organizationId)
      .eq("serial_number",item.serial_number);
-
     if(error)throw error;
    }
 
    done++;
-
   }catch(e){
    remaining.push(item);
    conflicts.push(
@@ -876,7 +881,6 @@ async function syncPendingQueue(){
  setQueue(remaining);
  syncing=false;
  b.disabled=false;
-
  await loadInventory();
 
  if(remaining.length){
@@ -939,7 +943,6 @@ function render(){
  ).join("");
 
  document.getElementById("count").textContent=rows.length;
-
  document.getElementById("totalWeight").textContent=
   rows.reduce((s,r)=>s+(Number(r.weight)||0),0)
   .toLocaleString("en-US",{maximumFractionDigits:2});
@@ -975,7 +978,6 @@ function exportExcel(){
 
  const ws=XLSX.utils.json_to_sheet(data);
  const wb=XLSX.utils.book_new();
-
  XLSX.utils.book_append_sheet(wb,ws,"المخزون");
  XLSX.writeFile(wb,"OSMAN_inventory.xlsx");
 }
@@ -1062,19 +1064,15 @@ async function importExcel(event){
    if(!navigator.onLine){
     const localId="local_"+Date.now()+"_"+added;
     const local={...rec,id:localId};
-
     inventory.unshift(local);
 
     const q=queue();
     q.push({op:"insert",localId,record:local});
     setQueue(q);
-
     added++;
    }else{
     const {data:created,error}=await db.from(TABLE)
-     .insert(rec)
-     .select()
-     .single();
+     .insert(rec).select().single();
 
     if(error){
      if(error.code==="23505")skipped++;
@@ -1088,11 +1086,9 @@ async function importExcel(event){
 
   saveInventoryCache();
   render();
-
   showMessage(
    `انتهى الاستيراد: أضيف ${added}، مكرر/متروك ${skipped}، غير صالح أو به خطأ ${errors}.`
   );
-
  }catch(e){
   showMessage("تعذر قراءة ملف Excel: "+e.message,true);
  }
@@ -1123,11 +1119,9 @@ function backupJSON(){
 
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
-
  a.href=url;
  a.download="OSMAN_backup_"+new Date().toISOString().slice(0,10)+".json";
  a.click();
-
  URL.revokeObjectURL(url);
 }
 
@@ -1170,24 +1164,19 @@ async function restoreJSON(event){
    if(!navigator.onLine){
     const id="local_"+Date.now()+"_"+added;
     const local={...rec,id};
-
     inventory.unshift(local);
 
     const q=queue();
     q.push({op:"insert",localId:id,record:local});
     setQueue(q);
-
    }else{
     const {data,error}=await db.from(TABLE)
-     .insert(rec)
-     .select()
-     .single();
+     .insert(rec).select().single();
 
     if(error){
      skipped++;
      continue;
     }
-
     inventory.unshift(data);
    }
 
@@ -1196,11 +1185,7 @@ async function restoreJSON(event){
 
   saveInventoryCache();
   render();
-
-  showMessage(
-   `تم الدمج: ${added} سجل جديد، وتم تجاوز ${skipped} سجل.`
-  );
-
+  showMessage(`تم الدمج: ${added} سجل جديد، وتم تجاوز ${skipped} سجل.`);
  }catch(e){
   showMessage("فشلت الاستعادة: "+e.message,true);
  }
@@ -1237,7 +1222,6 @@ window.addEventListener("offline",()=>{
 
  inventory=readInventoryCache(true);
  render();
-
  showMessage("انقطع الإنترنت. يمكنك استخدام البيانات المحفوظة لهذه الجلسة.");
 });
 
@@ -1277,7 +1261,6 @@ window.addEventListener("load",async()=>{
     showMessage("لا توجد جلسة سابقة موثقة لهذا الحساب على هذا الجهاز. يلزم الاتصال بالإنترنت وتسجيل الدخول.",true);
    }
   }
-
  }catch(e){
   clearPrivateView();
   showMessage("تعذر التحقق من الحساب أو العضوية: "+e.message,true);
